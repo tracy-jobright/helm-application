@@ -1,0 +1,155 @@
+suite: KongPlugin
+
+templates:
+  - kongplugin.yaml
+  - ingress.yaml
+
+tests:
+  - it: does not yield KongPlugins if disabled
+    template: kongplugin.yaml
+    set:
+      kongPlugins:
+        enabled: false
+        plugins:
+          ip-allowlist:
+            plugin: ip-restriction
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: yields one KongPlugin per entry, named <applicationName>-<key>, skipping null entries
+    template: kongplugin.yaml
+    set:
+      applicationName: example
+      kongPlugins:
+        enabled: true
+        plugins:
+          ip-allowlist:
+            plugin: ip-restriction
+            config:
+              allow:
+                - 203.0.113.10/32
+              status: 403
+          dropped: null
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: KongPlugin
+      - isAPIVersion:
+          of: configuration.konghq.com/v1
+      - equal:
+          path: metadata.name
+          value: example-ip-allowlist
+      - equal:
+          path: plugin
+          value: ip-restriction
+      - equal:
+          path: config.allow[0]
+          value: 203.0.113.10/32
+      - equal:
+          path: config.status
+          value: 403
+
+  - it: renders optional fields and templates in instanceName
+    template: kongplugin.yaml
+    set:
+      applicationName: example
+      kongPlugins:
+        enabled: true
+        plugins:
+          auth:
+            plugin: key-auth
+            instanceName: "{{ .Values.applicationName }}-auth"
+            disabled: false
+            protocols: [https]
+            configFrom:
+              secretKeyRef:
+                name: auth-config
+                key: config
+    asserts:
+      - equal:
+          path: instance_name
+          value: example-auth
+      - equal:
+          path: disabled
+          value: false
+      - equal:
+          path: protocols
+          value: [https]
+      - equal:
+          path: configFrom.secretKeyRef.name
+          value: auth-config
+      - notExists:
+          path: config
+
+  - it: fails when plugin is missing
+    template: kongplugin.yaml
+    set:
+      kongPlugins:
+        enabled: true
+        plugins:
+          bad:
+            config:
+              a: 1
+    asserts:
+      - failedTemplate:
+          errorMessage: kongPlugins.plugins.bad.plugin is required
+
+  - it: fails when both config and configFrom are set
+    template: kongplugin.yaml
+    set:
+      kongPlugins:
+        enabled: true
+        plugins:
+          bad:
+            plugin: key-auth
+            config:
+              a: 1
+            configFrom:
+              secretKeyRef:
+                name: s
+                key: k
+    asserts:
+      - failedTemplate:
+          errorMessage: "kongPlugins.plugins.bad: set config or configFrom, not both"
+
+  - it: appends the plugins to the Ingress konghq.com/plugins annotation
+    template: ingress.yaml
+    set:
+      applicationName: example
+      ingress:
+        enabled: true
+        annotations:
+          konghq.com/plugins: shared
+        hosts:
+          - host: example.local
+      kongPlugins:
+        enabled: true
+        plugins:
+          b-limit:
+            plugin: request-size-limiting
+          a-allowlist:
+            plugin: ip-restriction
+    asserts:
+      - equal:
+          path: metadata.annotations["konghq.com/plugins"]
+          value: shared,example-a-allowlist,example-b-limit
+
+  - it: leaves the Ingress annotations alone when attachToIngress is false
+    template: ingress.yaml
+    set:
+      applicationName: example
+      ingress:
+        enabled: true
+        hosts:
+          - host: example.local
+      kongPlugins:
+        enabled: true
+        attachToIngress: false
+        plugins:
+          a-allowlist:
+            plugin: ip-restriction
+    asserts:
+      - notExists:
+          path: metadata.annotations

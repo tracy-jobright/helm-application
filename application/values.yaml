@@ -662,6 +662,33 @@ ingress:
     #     - chart-example.local
 
 ##########################################################
+# Kong plugins (configuration.konghq.com/v1 KongPlugin)
+##########################################################
+kongPlugins:
+  enabled: false
+
+  # Add every plugin below to the chart Ingress's konghq.com/plugins annotation
+  # (after any value already set in ingress.annotations).
+  attachToIngress: true
+
+  # One KongPlugin per entry, named "<applicationName>-<key>". An entry set to null
+  # is skipped, so an environment's values can drop a plugin from shared values.
+  plugins: {}
+    # ip-allowlist:
+    #   plugin: ip-restriction          # required: Kong plugin name
+    #   config:                         # plugin config; may use templates
+    #     allow:
+    #       - 203.0.113.10/32
+    #     status: 403
+    # body-limit:
+    #   plugin: request-size-limiting
+    #   config:
+    #     allowed_payload_size: 1
+    #     size_unit: megabytes
+    # Optional per entry: configFrom (secretKeyRef; instead of config), instanceName,
+    # disabled, protocols, ordering, additionalLabels, annotations.
+
+##########################################################
 # Route object for exposing services (OpenShift)
 ##########################################################
 route:

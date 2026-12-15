@@ -12,9 +12,15 @@ metadata:
 {{- if .Values.ingress.additionalLabels }}
 {{ toYaml .Values.ingress.additionalLabels | indent 4 }}
 {{- end }}
-{{- if .Values.ingress.annotations }}
+{{- $annotations := deepCopy (default dict .Values.ingress.annotations) -}}
+{{- $kongPlugins := include "application.kongPluginNames" . -}}
+{{- if $kongPlugins -}}
+{{- $existing := index $annotations "konghq.com/plugins" -}}
+{{- $_ := set $annotations "konghq.com/plugins" (ternary (printf "%s,%s" $existing $kongPlugins) $kongPlugins (not (empty $existing))) -}}
+{{- end }}
+{{- if $annotations }}
   annotations:
-{{ toYaml .Values.ingress.annotations | indent 4 }}
+{{ toYaml $annotations | indent 4 }}
 {{- end }}
 spec:
 {{- if .Values.ingress.ingressClassName }}
