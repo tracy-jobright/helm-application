@@ -3,6 +3,10 @@
 
 All notable changes to this project will be documented here.
 
+### Unreleased
+
+- Feature: Add `kongPlugins` to render Kong `KongPlugin` resources (`<applicationName>-<key>`) and, with `kongPlugins.attachToIngress` (default `true`), append them to the chart Ingress's `konghq.com/plugins` annotation. Off by default; existing releases render unchanged.
+
 ### v2.3.0
 
 - Feature: Add `deployment.hostUsers` / `statefulSet.hostUsers` passthrough so callers can set `pod.spec.hostUsers` (required for `procMount: Unmasked` and unprivileged sandboxing). Omitted from rendered manifest unless explicitly set, so existing releases see no diff.

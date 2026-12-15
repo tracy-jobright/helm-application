@@ -220,6 +220,23 @@ Periodic probe of container liveness. Container will be restarted if the probe f
 | ingress.tls | TLS block for ingress | `[]` |
 | ingress.ingressClassName | Name of the ingress class | '' |
 
+### Kong Plugin Paramaters
+
+| Name | Description | Value |
+| ---- | ----------- | ----- |
+| kongPlugins.enabled | Render a `KongPlugin` (`configuration.konghq.com/v1`) for each entry in `kongPlugins.plugins` | `false` |
+| kongPlugins.attachToIngress | Add the plugins to the chart Ingress's `konghq.com/plugins` annotation, after any value set in `ingress.annotations` | `true` |
+| kongPlugins.plugins | Map of plugins. Each entry renders a KongPlugin named `<applicationName>-<key>`; an entry set to `null` is skipped | `{}` |
+| kongPlugins.plugins.<key>.plugin | Kong plugin name, e.g. `ip-restriction` (required) | |
+| kongPlugins.plugins.<key>.config | Plugin config (templates allowed) | |
+| kongPlugins.plugins.<key>.configFrom | Config from a Secret (`secretKeyRef`); instead of `config` | |
+| kongPlugins.plugins.<key>.instanceName | `instance_name` (templates allowed) | |
+| kongPlugins.plugins.<key>.disabled | `disabled` | |
+| kongPlugins.plugins.<key>.protocols | `protocols` | |
+| kongPlugins.plugins.<key>.ordering | `ordering` | |
+| kongPlugins.plugins.<key>.additionalLabels | Labels for the KongPlugin | |
+| kongPlugins.plugins.<key>.annotations | Annotations for the KongPlugin | |
+
 ### Route Paramaters
 
 | Name                     | Description                                                                                  | Value           |

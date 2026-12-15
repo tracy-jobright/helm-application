@@ -60,3 +60,28 @@ Allow the release namespace to be overridden
 {{- define "application.namespace" -}}
 {{- default .Release.Namespace .Values.namespaceOverride -}}
 {{- end -}}
+
+{{/*
+Name of the KongPlugin rendered for a kongPlugins.plugins entry: "<application name>-<key>".
+Usage:
+{{ include "application.kongPluginName" (dict "key" "ip-allowlist" "context" $) }}
+*/}}
+{{- define "application.kongPluginName" -}}
+{{- printf "%s-%s" (include "application.name" .context) .key | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{/*
+Comma-separated names of the enabled kongPlugins entries, for the konghq.com/plugins
+annotation. Empty unless kongPlugins.enabled and kongPlugins.attachToIngress.
+*/}}
+{{- define "application.kongPluginNames" -}}
+{{- $names := list -}}
+{{- if and (.Values.kongPlugins).enabled .Values.kongPlugins.attachToIngress -}}
+{{- range $key, $plugin := .Values.kongPlugins.plugins -}}
+{{- if $plugin -}}
+{{- $names = append $names (include "application.kongPluginName" (dict "key" $key "context" $)) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- join "," $names -}}
+{{- end -}}

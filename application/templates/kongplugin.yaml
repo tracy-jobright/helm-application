@@ -1,0 +1,47 @@
+{{- if (.Values.kongPlugins).enabled }}
+{{- range $key, $plugin := .Values.kongPlugins.plugins }}
+{{- if $plugin }}
+{{- if and $plugin.config $plugin.configFrom }}
+{{- fail (printf "kongPlugins.plugins.%s: set config or configFrom, not both" $key) }}
+{{- end }}
+---
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: {{ include "application.kongPluginName" (dict "key" $key "context" $) }}
+  namespace: {{ include "application.namespace" $ }}
+  labels:
+  {{- include "application.labels" $ | nindent 4 }}
+{{- if $plugin.additionalLabels }}
+{{ toYaml $plugin.additionalLabels | indent 4 }}
+{{- end }}
+{{- if $plugin.annotations }}
+  annotations:
+{{ toYaml $plugin.annotations | indent 4 }}
+{{- end }}
+plugin: {{ required (printf "kongPlugins.plugins.%s.plugin is required" $key) $plugin.plugin }}
+{{- if $plugin.instanceName }}
+instance_name: {{ tpl $plugin.instanceName $ | quote }}
+{{- end }}
+{{- if hasKey $plugin "disabled" }}
+disabled: {{ $plugin.disabled }}
+{{- end }}
+{{- if $plugin.protocols }}
+protocols:
+{{ toYaml $plugin.protocols | indent 2 }}
+{{- end }}
+{{- if $plugin.ordering }}
+ordering:
+{{ toYaml $plugin.ordering | indent 2 }}
+{{- end }}
+{{- if $plugin.config }}
+config:
+{{ include "application.tplvalues.render" (dict "value" $plugin.config "context" $) | indent 2 }}
+{{- end }}
+{{- if $plugin.configFrom }}
+configFrom:
+{{ toYaml $plugin.configFrom | indent 2 }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
