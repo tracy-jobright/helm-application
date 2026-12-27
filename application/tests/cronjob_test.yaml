@@ -77,3 +77,66 @@ tests:
       - equal:
           path: spec.jobTemplate.spec.template.spec.containers[0].image
           value: example-image:example-tag@sha256:example-digest
+
+  - it: does not render initContainers by default
+    set:
+      cronJob:
+        enabled: true
+        jobs:
+          example:
+            image:
+              repository: example-image
+    asserts:
+      - notExists:
+          path: spec.jobTemplate.spec.template.spec.initContainers
+
+  - it: renders initContainers in alphabetical order with templated values
+    set:
+      applicationName: example-app
+      cronJob:
+        enabled: true
+        jobs:
+          example:
+            image:
+              repository: example-image
+            initContainers:
+              b-second:
+                image: busybox
+              a-first:
+                image: example-init:v1
+                command: ["/bin/sh", "-c"]
+                args:
+                  - |
+                    echo one
+                    echo two
+                env:
+                  - name: APP
+                    value: '{{ include "application.name" . }}'
+                volumeMounts:
+                  - name: data
+                    mountPath: /data
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.initContainers
+          value:
+            - name: a-first
+              image: example-init:v1
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  echo one
+                  echo two
+              env:
+                - name: APP
+                  value: example-app
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+            - name: b-second
+              image: busybox
+      - lengthEqual:
+          path: spec.jobTemplate.spec.template.spec.containers
+          count: 1
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].name
+          value: example

@@ -453,6 +453,7 @@ Job paramater for each cronjob object at `cronJob.jobs`
 | `<name>.image.tag`                 | Tag of container image of cronjob                                                            |
 | `<name>.image.digest`              | Digest of container image of cronjob                                                         |
 | `<name>.image.imagePullPolicy`     | ImagePullPolicy of container image ofcronjob                                                                                                                           |
+| `<name>.initContainers`            | Init containers which run before the job container, keyed by name, in alphabetical order     |
 | `<name>.command`                   | Command of container of job                                                                  |
 | `<name>.args`                      | Args of container of job                                                                     |
 | `<name>.resources`                 | Resources of container of job                                                                |

@@ -32,6 +32,12 @@ cronJob:
     #     tag: v1.0.0
     #     digest: '' # if set to a non empty value, digest takes precedence on the tag
     #     imagePullPolicy: IfNotPresent
+    #   # Run before the job container, one after another in alphabetical order of their names
+    #   initContainers:
+    #     init-container:
+    #       image: busybox
+    #       imagePullPolicy: IfNotPresent
+    #       command: ['/bin/sh']
     #   command: ["/bin/bash"]
     #   args: ["-c","sleep 5000"]
     #   resources:
