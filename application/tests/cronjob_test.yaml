@@ -77,3 +77,105 @@ tests:
       - equal:
           path: spec.jobTemplate.spec.template.spec.containers[0].image
           value: example-image:example-tag@sha256:example-digest
+
+  - it: does not render initContainers by default
+    set:
+      cronJob:
+        enabled: true
+        jobs:
+          example:
+            image:
+              repository: example-image
+    asserts:
+      - notExists:
+          path: spec.jobTemplate.spec.template.spec.initContainers
+
+  - it: renders initContainers in alphabetical order with templated values
+    set:
+      applicationName: example-app
+      cronJob:
+        enabled: true
+        jobs:
+          example:
+            image:
+              repository: example-image
+            initContainers:
+              b-second:
+                image: busybox
+              a-first:
+                image: example-init:v1
+                command: ["/bin/sh", "-c"]
+                args:
+                  - |
+                    echo one
+                    echo two
+                env:
+                  - name: APP
+                    value: '{{ include "application.name" . }}'
+                volumeMounts:
+                  - name: data
+                    mountPath: /data
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.initContainers
+          value:
+            - name: a-first
+              image: example-init:v1
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  echo one
+                  echo two
+              env:
+                - name: APP
+                  value: example-app
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+            - name: b-second
+              image: busybox
+      - lengthEqual:
+          path: spec.jobTemplate.spec.template.spec.containers
+          count: 1
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].name
+          value: example
+
+  - it: renders each job as its own document
+    set:
+      cronJob:
+        enabled: true
+        jobs:
+          first:
+            schedule: "1 * * * *"
+            image:
+              repository: first-image
+            initContainers:
+              prepare:
+                image: busybox
+          second:
+            schedule: "2 * * * *"
+            image:
+              repository: second-image
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: first
+        documentIndex: 0
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].name
+          value: prepare
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: second
+        documentIndex: 1
+      - equal:
+          path: spec.schedule
+          value: 2 * * * *
+        documentIndex: 1
+      - notExists:
+          path: spec.jobTemplate.spec.template.spec.initContainers
+        documentIndex: 1

@@ -6,6 +6,8 @@ All notable changes to this project will be documented here.
 ### Unreleased
 
 - Feature: Add `kongPlugins` to render Kong `KongPlugin` resources (`<applicationName>-<key>`) and, with `kongPlugins.attachToIngress` (default `true`), append them to the chart Ingress's `konghq.com/plugins` annotation. Off by default; existing releases render unchanged.
+- Feature: Add `initContainers` to `cronJob.jobs.<name>`, in the same format as `deployment.initContainers`. Omitted from the rendered manifest unless set, so existing releases see no diff.
+- Fix: Separate CronJobs with `---`, so that more than one entry in `cronJob.jobs` renders valid manifests.
 
 ### v2.3.0
 
