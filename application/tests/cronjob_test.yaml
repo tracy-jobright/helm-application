@@ -140,3 +140,42 @@ tests:
       - equal:
           path: spec.jobTemplate.spec.template.spec.containers[0].name
           value: example
+
+  - it: renders each job as its own document
+    set:
+      cronJob:
+        enabled: true
+        jobs:
+          first:
+            schedule: "1 * * * *"
+            image:
+              repository: first-image
+            initContainers:
+              prepare:
+                image: busybox
+          second:
+            schedule: "2 * * * *"
+            image:
+              repository: second-image
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: first
+        documentIndex: 0
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.initContainers[0].name
+          value: prepare
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: second
+        documentIndex: 1
+      - equal:
+          path: spec.schedule
+          value: 2 * * * *
+        documentIndex: 1
+      - notExists:
+          path: spec.jobTemplate.spec.template.spec.initContainers
+        documentIndex: 1
